@@ -175,7 +175,7 @@ Build requirements: JDK 25.
 
 ```bash
 # Clone the repository
-git clone https://github.com/TinyYana/Lycohinya.git
+git clone https://github.com/Lycohinya/Lycohinya.git
 cd Lycohinya/LycohinyaPlugins/GriefPreventionAddon
 
 # Run full unit tests
