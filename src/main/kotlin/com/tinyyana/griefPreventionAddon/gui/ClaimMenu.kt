@@ -97,6 +97,8 @@ class ClaimMenu(
     }
 
     fun handle(player: Player, holder: ClaimMenuHolder, slot: Int, click: ClickType) {
+        // 只有普通左鍵做事:右鍵、Shift、數字鍵、雙擊不會落到任何規則或破壞性動作上
+        if (click != ClickType.LEFT) return
         val action = holder.actions[slot] ?: return
         val state = holder.state
         val claim = bridge.getClaim(state.scopeId)
@@ -114,14 +116,13 @@ class ClaimMenu(
                 click(player)
                 reopenLater(player, state.copy(pageIndex = (state.pageIndex + action.delta).coerceAtLeast(0)))
             }
-            is MenuAction.Flag -> {
-                val target = when (click) {
-                    ClickType.LEFT -> TriState.ALLOW
-                    ClickType.RIGHT -> TriState.DENY
-                    ClickType.SHIFT_LEFT, ClickType.SHIFT_RIGHT -> TriState.INHERIT
-                    else -> return
-                }
-                val result = settings.set(player, claim.getID(), action.flag, target)
+            is MenuAction.SelectRule -> {
+                click(player)
+                holder.state = state.copy(category = action.category, pageIndex = action.pageIndex, selected = action.key)
+                redraw(player, holder)
+            }
+            is MenuAction.SetRule -> {
+                val result = settings.set(player, claim.getID(), action.flag, action.target)
                 when (result.outcome) {
                     SetOutcome.OK -> player.playSound(player.location, Sound.UI_BUTTON_CLICK, 0.7f, 1.2f)
                     SetOutcome.UNCHANGED -> click(player)
@@ -154,22 +155,14 @@ class ClaimMenu(
                 player.sendMessage(lang.get(player, "name.gui-prompt-header"))
                 player.sendMessage(lang.getWithoutPrefix(player, "menu.manage.rename-prompt", "claimId" to rootId.toString(), "current" to current))
             }
-            MenuAction.Spawn -> {
+            MenuAction.SetSpawn -> {
                 val root = bridge.root(claim)
                 if (!spawnCommand.canEdit(player, root)) {
                     deny(player)
                     player.sendMessage(lang.get(player, "claim.not-owner"))
                     return
                 }
-                if (click.isRightClick) {
-                    if (store.getSpawnRaw(root.getID()) != null) {
-                        store.setSpawnRaw(root.getID(), null)
-                        auditLogger?.log(player.name, "claim-spawn.clear", "claim=${root.getID()}")
-                        player.sendMessage(lang.get(player, "spawn.cleared", "claimId" to root.getID().toString()))
-                    }
-                } else {
-                    spawnCommand.setSpawnHere(player, root, root.getID())
-                }
+                spawnCommand.setSpawnHere(player, root, root.getID())
                 redraw(player, holder)
             }
             MenuAction.SubdivideMode -> modeSwitch(player, "subdivideclaims", "menu.manage.subdivide-guide")
@@ -217,7 +210,21 @@ class ClaimMenu(
                 }
             }
             ConfirmKind.CLEAR_TRUST -> trustResult(player, trust.clearAll(player, claim.getID())) {
-                reopenLater(player, MenuState(MenuPage.MEMBERS, claim.getID()))
+                reopenLater(player, MenuState(MenuPage.MANAGE, claim.getID()))
+            }
+            ConfirmKind.CLEAR_SPAWN -> {
+                val root = bridge.root(claim)
+                if (!spawnCommand.canEdit(player, root)) {
+                    deny(player)
+                    player.sendMessage(lang.get(player, "claim.not-owner"))
+                    return
+                }
+                if (store.getSpawnRaw(root.getID()) != null) {
+                    store.setSpawnRaw(root.getID(), null)
+                    auditLogger?.log(player.name, "claim-spawn.clear", "claim=${root.getID()}")
+                    player.sendMessage(lang.get(player, "spawn.cleared", "claimId" to root.getID().toString()))
+                }
+                reopenLater(player, MenuState(MenuPage.MANAGE, claim.getID()))
             }
             ConfirmKind.RESET_RULES -> {
                 var denied = false

@@ -163,6 +163,12 @@ class ClaimMenuPages(
         )
     }
 
+    private fun spawnLine(c: Ctx, spawn: org.bukkit.Location?, spawnRaw: Boolean): String = when {
+        spawn != null -> c.t("menu.line.coords", "world" to (spawn.world?.name ?: "?"), "x" to spawn.blockX, "y" to spawn.blockY, "z" to spawn.blockZ)
+        spawnRaw -> c.t("menu.manage.spawn-outside")
+        else -> c.t("menu.manage.spawn-none")
+    }
+
     private fun scopeJumpCell(c: Ctx, target: Claim): Cell {
         val isRoot = target.parent == null
         val overrides = store.explicitFor(target.getID()).size
@@ -201,28 +207,96 @@ class ClaimMenuPages(
     // ------------------------------------------------------------------ 環境與保護
 
     private fun rules(c: Ctx): PageModel {
-        val bands = FlagGroup.entries.mapNotNull { group ->
-            val flags = ClaimFlags.ALL.filter { it.group == group }
-            if (flags.isEmpty()) null else Band(group.name.lowercase(), c.t("menu.band.${group.name.lowercase()}"), flags.map { flagCell(c, it) })
-        }.toMutableList()
-        val overrides = store.explicitFor(c.claim.getID()).keys.count { ClaimFlags.byKey(it) != null }
-        if (c.canEditRules && RailLayout.plan((bands.map { it.id to it.cells.size }) + ("reset" to 1)) != null) {
-            bands += Band(
-                "reset", c.t("menu.band.reset"),
-                listOf(
-                    Cell(
-                        "cancel", Material.BRUSH,
-                        c.t(if (c.isSub) "menu.rules.reset-sub-name" else "menu.rules.reset-root-name"),
-                        listOf(c.t("menu.line.overrides", "count" to overrides), "", c.t("menu.hint.left", "action" to c.t("menu.rules.reset-action"))),
-                        action = if (overrides > 0) MenuAction.AskConfirm(ConfirmKind.RESET_RULES) else null,
-                    ),
-                ),
-            )
+        val groups = FlagGroup.entries.map { group -> group to ClaimFlags.ALL.filter { it.group == group } }.filter { it.second.isNotEmpty() }
+        val category = c.state.category.coerceIn(0, groups.size - 1)
+        val (group, flags) = groups[category]
+        val pages = maxOf(1, (flags.size + RulesLayout.PER_PAGE - 1) / RulesLayout.PER_PAGE)
+        val index = c.state.pageIndex.coerceIn(0, pages - 1)
+        val shown = flags.drop(index * RulesLayout.PER_PAGE).take(RulesLayout.PER_PAGE)
+        val selected = shown.firstOrNull { it.key == c.state.selected } ?: shown.firstOrNull()
+        val out = LinkedHashMap<Int, Cell>()
+
+        fun block(slots: List<Int>, cell: Cell) = slots.forEachIndexed { i, slot ->
+            out[slot] = if (i == 0) cell else cell.copy(iconId = "works_hitbox", fallback = Material.GRAY_STAINED_GLASS_PANE, glint = false)
         }
-        return PageModel(c.t("menu.title", "scope" to c.scopeLabel, "page" to c.t("menu.tab.rules")), bands, footer(c))
+
+        val overrides = store.explicitFor(c.claim.getID()).keys.count { ClaimFlags.byKey(it) != null }
+        block(
+            RulesLayout.SCOPE,
+            Cell(
+                "claim", Material.GRASS_BLOCK, c.t("menu.rules.scope-name", "scope" to c.scopeLabel),
+                listOfNotNull(
+                    if (c.isSub) c.t("menu.manage.belongs-root", "root" to c.root.getID()) else null,
+                    c.t("menu.line.overrides", "count" to overrides),
+                ),
+            ),
+        )
+        val bandName = c.t("menu.band.${group.name.lowercase()}")
+        val previous = (category + groups.size - 1) % groups.size
+        block(
+            RulesLayout.CATEGORY,
+            Cell(
+                "settings", Material.COMPARATOR,
+                c.t("menu.rules.category-name", "name" to bandName, "count" to flags.size),
+                listOf(c.t("menu.hint.left", "action" to c.t("menu.rules.category-previous"))),
+                action = MenuAction.SelectRule(previous, 0, null),
+            ),
+        )
+        shown.forEachIndexed { i, flag ->
+            out[RulesLayout.ITEMS[i]] = flagCell(c, flag, flag == selected, category, index)
+        }
+        if (selected != null) {
+            ruleControls(c, selected, ::block)
+        }
+
+        out[RulesLayout.BACK] = Cell("back", Material.ARROW, c.t("menu.footer.back"), action = MenuAction.Go(MenuPage.OVERVIEW, c.claim.getID()))
+        if (c.admin) out[RulesLayout.ADMIN] = Cell("admin", Material.COMMAND_BLOCK, c.t("menu.footer.admin"), listOf(c.t("menu.hint.left", "action" to c.t("menu.footer.admin-action"))), action = MenuAction.AdminPanel)
+        // 重設固定在這一格,跟規則數量無關;不能按的時候寫原因,不消失
+        out[RulesLayout.RESET] = Cell(
+            "cancel", Material.BRUSH,
+            c.t(if (c.isSub) "menu.rules.reset-sub-name" else "menu.rules.reset-root-name"),
+            listOf(
+                c.t("menu.line.overrides", "count" to overrides),
+                "",
+                if (!c.canEditRules) c.t("menu.rules.owner-only")
+                else if (overrides == 0) c.t("menu.rules.reset-nothing")
+                else c.t("menu.hint.left", "action" to c.t("menu.rules.reset-action")),
+            ),
+            action = if (c.canEditRules && overrides > 0) MenuAction.AskConfirm(ConfirmKind.RESET_RULES) else null,
+        )
+        if (index > 0) out[RulesLayout.PREVIOUS] = Cell("previous_page", Material.ARROW, c.t("menu.footer.previous"), action = MenuAction.SelectRule(category, index - 1, null))
+        if (pages > 1) out[RulesLayout.INDICATOR] = Cell("page_indicator", Material.PAPER, c.t("menu.footer.page", "page" to index + 1, "pages" to pages))
+        if (index < pages - 1) out[RulesLayout.NEXT] = Cell("next_page", Material.ARROW, c.t("menu.footer.next"), action = MenuAction.SelectRule(category, index + 1, null))
+        val following = (category + 1) % groups.size
+        out[RulesLayout.NEXT_CATEGORY] = Cell(
+            "move", Material.SPECTRAL_ARROW,
+            c.t("menu.rules.category-next", "name" to c.t("menu.band.${groups[following].first.name.lowercase()}")),
+            action = MenuAction.SelectRule(following, 0, null),
+        )
+        out[RulesLayout.HELP] = Cell("help", Material.KNOWLEDGE_BOOK, c.t("menu.footer.help"), c.tl("menu.footer.help-lore"))
+        out[RulesLayout.CLOSE] = Cell("close", Material.BARRIER, c.t("menu.footer.close"), action = MenuAction.Close)
+        return PageModel(c.t("menu.title", "scope" to c.scopeLabel, "page" to c.t("menu.tab.rules")), emptyList(), emptyMap(), out)
     }
 
-    fun flagCell(c: Ctx, flag: ClaimFlag): Cell {
+    fun flagCell(c: Ctx, flag: ClaimFlag, selected: Boolean, category: Int, pageIndex: Int): Cell {
+        val r = settings.resolve(flag, c.claim)
+        val name = FlagText.name(lang, c.player, flag)
+        val effective = FlagText.effectiveWord(lang, c.player, r)
+        return Cell(
+            flag.iconId, flag.fallbackMaterial,
+            c.t(if (selected) "menu.rules.cell-selected" else "menu.rules.cell-name", "name" to name, "state" to effective),
+            listOf(
+                c.t("menu.line.effective", "value" to effective, "source" to FlagText.sourceWord(lang, c.player, r)),
+                "",
+                c.t("menu.hint.left", "action" to c.t("menu.rules.select-action")),
+            ),
+            glint = selected,
+            action = MenuAction.SelectRule(category, pageIndex, flag.key),
+        )
+    }
+
+    /** 選中的那一條:本地值、實效與繼承來源,加上允許／禁止／繼承三組按鈕。 */
+    private fun ruleControls(c: Ctx, flag: ClaimFlag, block: (List<Int>, Cell) -> Unit) {
         val r = settings.resolve(flag, c.claim)
         val available = settings.isAvailable(flag)
         val canEdit = available && settings.canEdit(c.player, c.claim, flag)
@@ -230,31 +304,46 @@ class ClaimMenuPages(
         val effective = FlagText.effectiveWord(lang, c.player, r)
         val inheritWord = c.t(if (c.isSub) "menu.rules.inherit-parent" else "menu.rules.inherit-default")
         val localWord = if (r.local == TriState.INHERIT) inheritWord else FlagText.localWord(lang, c.player, r.local)
-        val lore = mutableListOf(
-            c.t("menu.line.local", "value" to localWord),
-            c.t("menu.line.effective", "value" to effective, "source" to FlagText.sourceWord(lang, c.player, r)),
+        val note = if (flag.requiresFireTakeover && !worldFireTicks(c.claim)) c.t("menu.rules.world-no-fire") else null
+        block(
+            RulesLayout.SELECTED,
+            Cell(flag.iconId, flag.fallbackMaterial, c.t("menu.rules.cell-selected", "name" to name, "state" to effective), listOfNotNull(c.cmdRaw("${flag.command} on|off|inherit"), note)),
         )
-        if (r.local != TriState.INHERIT) {
-            lore += c.t("menu.line.if-inherit", "value" to FlagText.allowWord(lang, c.player, flag, r.inheritedAllowed))
-        }
-        if (flag.requiresFireTakeover && !worldFireTicks(c.claim)) lore += c.t("menu.rules.world-no-fire")
-        lore += ""
-        when {
-            !available -> lore += c.t("menu.rules.unavailable")
-            canEdit -> {
-                lore += c.t("menu.hint.flag")
-                lore += c.t("menu.hint.flag-inherit", "inherit" to inheritWord)
-                lore += c.cmdRaw("${flag.command} on|off|inherit")
+        block(RulesLayout.LOCAL, Cell("claim", Material.PAPER, c.t("menu.line.local", "value" to localWord)))
+        block(
+            RulesLayout.EFFECTIVE,
+            Cell(
+                "claim", Material.PAPER,
+                c.t("menu.line.effective", "value" to effective, "source" to FlagText.sourceWord(lang, c.player, r)),
+                if (r.local == TriState.INHERIT) emptyList()
+                else listOf(c.t("menu.line.if-inherit", "value" to FlagText.allowWord(lang, c.player, flag, r.inheritedAllowed))),
+            ),
+        )
+        val buttons = listOf(
+            Triple(RulesLayout.ALLOW, TriState.ALLOW, "confirm" to Material.LIME_DYE),
+            Triple(RulesLayout.DENY, TriState.DENY, "cancel" to Material.RED_DYE),
+            Triple(RulesLayout.INHERIT, TriState.INHERIT, "bond" to Material.LIGHT_GRAY_DYE),
+        )
+        for ((slots, target, look) in buttons) {
+            val word = if (target == TriState.INHERIT) inheritWord else FlagText.localWord(lang, c.player, target)
+            val current = r.local == target
+            val status = when {
+                !available -> c.t("menu.rules.unavailable")
+                !canEdit -> c.t("menu.rules.owner-only")
+                current -> c.t("menu.rules.already")
+                else -> c.t("menu.hint.left", "action" to word)
             }
-            else -> lore += c.t("menu.rules.owner-only")
+            block(
+                slots,
+                Cell(
+                    look.first, look.second,
+                    c.t("menu.rules.button-name", "value" to word, "mark" to if (current) c.t("menu.current-mark") else ""),
+                    listOfNotNull(status, note),
+                    glint = current,
+                    action = if (canEdit && !current) MenuAction.SetRule(flag, target) else null,
+                ),
+            )
         }
-        return Cell(
-            flag.iconId, flag.fallbackMaterial,
-            c.t("menu.rules.cell-name", "name" to name, "state" to effective),
-            lore,
-            glint = r.local != TriState.INHERIT,
-            action = if (canEdit) MenuAction.Flag(flag) else null,
-        )
     }
 
     // ------------------------------------------------------------------ 信任與成員
@@ -262,6 +351,7 @@ class ClaimMenuPages(
     private fun members(c: Ctx): PageModel {
         val entries = trust.entries(c.claim)
         val perPage = RailLayout.CAPACITY - 2 * RailLayout.ITEMS_PER_ROW
+        // 第一列先講清楚「改的是哪一塊、有沒有沿用主花域」
         val pages = maxOf(1, (entries.size + perPage - 1) / perPage)
         val index = c.state.pageIndex.coerceIn(0, pages - 1)
         val slice = entries.drop(index * perPage).take(perPage)
@@ -270,6 +360,19 @@ class ClaimMenuPages(
         } else slice.map { memberCell(c, it) }
 
         val actions = ArrayList<Cell>()
+        actions += Cell(
+            "claim", Material.GRASS_BLOCK, c.t("menu.members.scope-name", "scope" to c.scopeLabel),
+            listOf(
+                c.t(
+                    when {
+                        !c.isSub -> "menu.members.scope-root-lore"
+                        c.claim.getSubclaimRestrictions() -> "menu.members.scope-own-lore"
+                        else -> "menu.members.scope-inherit-lore"
+                    },
+                    "root" to c.root.getID(),
+                ),
+            ),
+        )
         actions += Cell(
             "invite", Material.WRITABLE_BOOK, c.t("menu.members.add-name"),
             if (c.canManageTrust) listOf(c.t("menu.hint.left", "action" to c.t("menu.members.add-action")), c.cmd("trust-build", "name" to c.t("menu.cmd.player"))) else listOf(c.t("menu.members.manage-only")),
@@ -293,17 +396,9 @@ class ClaimMenuPages(
                 action = if (can) MenuAction.SubRestriction(!restricted) else null,
             )
         }
-        if (entries.isNotEmpty()) {
-            val canClear = trust.isOwnerLevel(c.player, c.claim)
-            actions += Cell(
-                "delete", Material.LAVA_BUCKET, c.t("menu.members.clear-name"),
-                listOf(c.t("menu.members.clear-lore", "count" to entries.size), "", if (canClear) c.t("menu.hint.left", "action" to c.t("menu.members.clear-action")) else c.t("menu.members.owner-only"), c.cmd("untrust", "name" to "all")),
-                action = if (canClear) MenuAction.AskConfirm(ConfirmKind.CLEAR_TRUST) else null,
-            )
-        }
         return PageModel(
             c.t("menu.title", "scope" to c.scopeLabel, "page" to c.t("menu.tab.members")),
-            listOf(Band("members", c.t("menu.band.members"), memberCells), Band("member-actions", c.t("menu.band.member-actions"), actions)),
+            listOf(Band("member-actions", c.t("menu.band.member-actions"), actions), Band("members", c.t("menu.band.members"), memberCells)),
             footer(c, index, pages),
         )
     }
@@ -351,6 +446,7 @@ class ClaimMenuPages(
                         can -> c.t("menu.hint.left", "action" to c.t("menu.members.level-action"))
                         else -> c.t("menu.members.level-cannot")
                     },
+                    c.t("menu.line.scope", "value" to c.scopeLabel),
                     c.cmd("trust-${GpCompat.levelKey(level)}", "name" to cmdName(e)),
                 ),
                 glint = current,
@@ -362,7 +458,7 @@ class ClaimMenuPages(
         val managerCell = Cell(
             "settings", Material.GOLDEN_HELMET,
             c.t(if (e.manager) "menu.members.manager-revoke-name" else "menu.members.manager-grant-name"),
-            c.tl("menu.level.manage-lore") + listOf("", if (ownerLevel) c.t("menu.hint.left", "action" to c.t(if (e.manager) "menu.members.manager-revoke" else "menu.members.manager-grant")) else c.t("menu.members.owner-only"), c.cmd("trust-manage", "name" to cmdName(e))),
+            c.tl("menu.level.manage-lore") + listOf(c.t("menu.line.manager", "value" to c.t(if (e.manager) "menu.yes-word" else "menu.no-word")), c.t("menu.line.scope", "value" to c.scopeLabel), "", if (ownerLevel) c.t("menu.hint.left", "action" to c.t(if (e.manager) "menu.members.manager-revoke" else "menu.members.manager-grant")) else c.t("menu.members.owner-only"), c.cmd("trust-manage", "name" to cmdName(e))),
             glint = e.manager,
             action = if (ownerLevel && e.id != "public") MenuAction.MemberManager(id, !e.manager) else null,
         )
@@ -405,24 +501,23 @@ class ClaimMenuPages(
                     head = p.uniqueId,
                 )
             }
-        val all = buildList {
-            if ("public" !in existing) add(
-                Cell(
-                    "visit", Material.OAK_SIGN, c.t("menu.members.public-name"), listOf(c.t("menu.members.public-lore"), "", c.t("menu.hint.left", "action" to c.t("menu.members.pick-action"))),
-                    action = MenuAction.Go(MenuPage.MEMBER_DETAIL, c.claim.getID(), memberId = "public"),
-                ),
-            )
-            addAll(candidates)
-        }
-        val perPage = RailLayout.CAPACITY
-        val pages = maxOf(1, (all.size + perPage - 1) / perPage)
+        val everyone = if ("public" in existing) null else Cell(
+            "visit", Material.OAK_SIGN, c.t("menu.members.public-name"),
+            listOf(c.t("menu.members.public-lore"), c.t("menu.line.scope", "value" to c.scopeLabel), "", c.t("menu.hint.left", "action" to c.t("menu.members.pick-action"))),
+            action = MenuAction.Go(MenuPage.MEMBER_DETAIL, c.claim.getID(), memberId = "public"),
+        )
+        val perPage = RailLayout.CAPACITY - if (everyone == null) 0 else RailLayout.ITEMS_PER_ROW
+        val pages = maxOf(1, (candidates.size + perPage - 1) / perPage)
         val index = c.state.pageIndex.coerceIn(0, pages - 1)
-        val slice = all.drop(index * perPage).take(perPage).ifEmpty {
+        val slice = candidates.drop(index * perPage).take(perPage).ifEmpty {
             listOf(Cell("empty", Material.LIGHT_GRAY_DYE, c.t("menu.members.no-candidates"), listOf(c.t("menu.members.no-candidates-lore"))))
         }
         return PageModel(
             c.t("menu.title", "scope" to c.scopeLabel, "page" to c.t("menu.members.add-name")),
-            listOf(Band("candidates", c.t("menu.band.candidates"), slice)),
+            listOfNotNull(
+                everyone?.let { Band("everyone", c.t("menu.band.everyone"), listOf(it)) },
+                Band("candidates", c.t("menu.band.candidates"), slice),
+            ),
             footer(c, index, pages, back = MenuAction.Go(MenuPage.MEMBERS, c.claim.getID())),
         )
     }
@@ -450,20 +545,29 @@ class ClaimMenuPages(
                 action = if (canIdentity) MenuAction.Rename else null,
             ),
             Cell(
-                "warp_point", Material.LODESTONE, c.t("menu.manage.spawn-name"),
+                "warp_point", Material.LODESTONE, c.t("menu.manage.spawn-set-name"),
                 listOfNotNull(
-                    when {
-                        spawn != null -> c.t("menu.line.coords", "world" to (spawn.world?.name ?: "?"), "x" to spawn.blockX, "y" to spawn.blockY, "z" to spawn.blockZ)
-                        spawnRaw -> c.t("menu.manage.spawn-outside")
-                        else -> c.t("menu.manage.spawn-none")
-                    },
-                    rootTag.takeIf { it.isNotEmpty() },
+                    c.t("menu.line.target", "value" to FlagText.scopeLabel(lang, c.player, c.root)),
+                    spawnLine(c, spawn, spawnRaw),
                     "",
                     if (canIdentity) c.t("menu.hint.left", "action" to c.t("menu.manage.spawn-set")) else c.t("menu.members.owner-only"),
-                    if (canIdentity && spawnRaw) c.t("menu.hint.right", "action" to c.t("menu.manage.spawn-clear")) else null,
                     c.cmd("spawn"),
                 ),
-                action = if (canIdentity) MenuAction.Spawn else null,
+                action = if (canIdentity) MenuAction.SetSpawn else null,
+            ),
+            Cell(
+                "cancel", Material.BRUSH, c.t("menu.manage.spawn-clear-name"),
+                listOf(
+                    c.t("menu.line.target", "value" to FlagText.scopeLabel(lang, c.player, c.root)),
+                    spawnLine(c, spawn, spawnRaw),
+                    "",
+                    when {
+                        !canIdentity -> c.t("menu.members.owner-only")
+                        !spawnRaw -> c.t("menu.manage.spawn-nothing")
+                        else -> c.t("menu.hint.left", "action" to c.t("menu.manage.spawn-clear"))
+                    },
+                ),
+                action = if (canIdentity && spawnRaw) MenuAction.AskConfirm(ConfirmKind.CLEAR_SPAWN) else null,
             ),
             teleportCell(c),
         )
@@ -499,11 +603,21 @@ class ClaimMenuPages(
                 action = MenuAction.AskConfirm(ConfirmKind.ADMIN_DELETE),
             )
         }
+        val trusted = trust.entries(c.claim)
+        val canClear = trust.isOwnerLevel(c.player, c.claim)
+        val trustCells = if (trusted.isEmpty()) emptyList() else listOf(
+            Cell(
+                "delete", Material.LAVA_BUCKET, c.t("menu.members.clear-name"),
+                listOf(c.t("menu.members.clear-lore", "count" to trusted.size), "", if (canClear) c.t("menu.hint.left", "action" to c.t("menu.members.clear-action")) else c.t("menu.members.owner-only"), c.cmd("untrust", "name" to "all")),
+                action = if (canClear) MenuAction.AskConfirm(ConfirmKind.CLEAR_TRUST) else null,
+            ),
+        )
         return PageModel(
             c.t("menu.title", "scope" to c.scopeLabel, "page" to c.t("menu.tab.manage")),
             listOf(
                 Band("identity", c.t("menu.band.identity"), identity),
                 Band("shape", c.t("menu.band.shape"), shape),
+                Band("trust", c.t("menu.band.member-actions"), trustCells),
                 Band("danger", c.t("menu.band.danger"), danger),
             ),
             footer(c),
@@ -554,8 +668,11 @@ class ClaimMenuPages(
         val kind = c.state.confirm ?: return overview(c)
         val key = kind.name.lowercase().replace('_', '-')
         val member = c.state.memberId?.let { trust.entry(c.claim, it) }
+        val spawn = teleport.resolveCustomSpawn(c.root)
         val pairs = arrayOf<Pair<String, Any?>>(
             "scope" to c.scopeLabel,
+            "root" to FlagText.scopeLabel(lang, c.player, c.root),
+            "coords" to (spawn?.let { "${it.world?.name ?: "?"} (${it.blockX}, ${it.blockY}, ${it.blockZ})" } ?: c.t("menu.none")),
             "count" to c.claim.children.size,
             "name" to (member?.let { esc(nameOf(c, it)) } ?: ""),
         )

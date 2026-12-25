@@ -33,6 +33,7 @@ class ClaimMenuRenderer(
     private val nav = NavigationSlots.resolve(size)
 
     fun open(player: Player, holder: ClaimMenuHolder, model: PageModel) {
+        if (model.fixed != null) return openFixed(player, holder, model)
         val plan = RailLayout.plan(model.bands.map { it.id to it.cells.size })
             ?: error("page ${holder.state.page} 放不下 ${RailLayout.CONTENT_ROWS} 列:${model.bands.map { it.id to it.cells.size }}")
         val glyph = MenuShell.banded(size, plan.groupStartRows, rail = true)
@@ -57,10 +58,31 @@ class ClaimMenuRenderer(
 
     /** 同一頁內重畫(標題不變,例如切換一項規則之後)。 */
     fun redraw(player: Player, holder: ClaimMenuHolder, model: PageModel) {
+        if (model.fixed != null) return drawFixed(holder.inventory, holder, model, player)
         val plan = RailLayout.plan(model.bands.map { it.id to it.cells.size }) ?: return open(player, holder, model)
         val headed = holder.decorated && MenuHeadings.available(player) &&
             model.bands.filter { it.cells.isNotEmpty() }.all { PanelText.supports(it.heading) }
         draw(holder.inventory, holder, model, plan, headed, player)
+    }
+
+    private fun openFixed(player: Player, holder: ClaimMenuHolder, model: PageModel) {
+        val glyph = MenuShell.page(size)
+        holder.decorated = MenuShell.decorated(player, glyph)
+        val inv = builder.build(holder, size, MenuShell.title(player, glyph, model.title))
+        holder.setInventory(inv)
+        drawFixed(inv, holder, model, player)
+        player.openInventory(inv)
+    }
+
+    private fun drawFixed(inv: Inventory, holder: ClaimMenuHolder, model: PageModel, player: Player) {
+        inv.clear()
+        holder.actions.clear()
+        tabs(player, holder).forEachIndexed { index, cell -> put(inv, holder, RailLayout.tabSlot(index), cell) }
+        if (!holder.decorated) {
+            RailLayout.separatorSlots().forEach { inv.setItem(it, LycoIcons.itemOr("filler", Material.GRAY_STAINED_GLASS_PANE)) }
+        }
+        model.fixed.orEmpty().forEach { (slot, cell) -> put(inv, holder, slot, cell) }
+        builder.finish(inv, holder.decorated)
     }
 
     private fun draw(inv: Inventory, holder: ClaimMenuHolder, model: PageModel, plan: RailLayout.Plan, headed: Boolean, player: Player) {

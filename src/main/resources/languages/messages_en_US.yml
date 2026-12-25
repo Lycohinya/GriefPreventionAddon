@@ -385,8 +385,6 @@ menu:
   hint:
     left: "<yellow><bold>Left click</bold></yellow><white> {action}</white>"
     right: "<yellow><bold>Right click</bold></yellow><white> {action}</white>"
-    flag: "<yellow><bold>Left click</bold></yellow><white> Allow  </white><yellow><bold>Right click</bold></yellow><white> Deny</white>"
-    flag-inherit: "<yellow><bold>Shift + click</bold></yellow><white> {inherit}</white>"
   line:
     type: "<dark_gray>Type</dark_gray> <color:#f5f5f5>{value}</color>"
     owner: "<dark_gray>Owner</dark_gray> <color:#f5f5f5>{value}</color>"
@@ -406,6 +404,7 @@ menu:
     manager: "<dark_gray>Manager rights</dark_gray> <color:#f5f5f5>{value}</color>"
     scope: "<dark_gray>Scope</dark_gray> <color:#f5f5f5>{value}</color>"
   band:
+    everyone: "Everyone"
     this: "This claim"
     subs: "Subclaims"
     other-scopes: "Other scopes"
@@ -441,6 +440,15 @@ menu:
     name-center: "<color:#ff8fc4><bold>Teleport to claim center</bold></color>"
     action: "Teleport now"
   rules:
+    scope-name: "<color:#ffb7d5><bold>{scope}</bold></color>"
+    category-name: "<color:#ffd166><bold>{name}</bold></color> <color:#a8a8a8>{count} rules</color>"
+    category-previous: "Previous category"
+    category-next: "<color:#6fd8e8><bold>Next category: {name}</bold></color>"
+    cell-selected: "<color:#ffd166><bold>▶ {name}</bold></color> <color:#6fd8e8>· {state}</color>"
+    select-action: "Select this rule"
+    button-name: "<color:#ffb7d5><bold>{value}</bold></color> <color:#6fd8e8>{mark}</color>"
+    already: "<color:#6fd8e8>Already set to this</color>"
+    reset-nothing: "<color:#a8a8a8>Nothing is set here</color>"
     cell-name: "<color:#ffb7d5><bold>{name}</bold></color> <color:#6fd8e8>· {state}</color>"
     inherit-parent: "Follow main claim"
     inherit-default: "Follow server default"
@@ -451,6 +459,10 @@ menu:
     reset-root-name: "<color:#ffb7d5><bold>Restore all defaults</bold></color>"
     reset-action: "Clear the rules set here"
   members:
+    scope-name: "<color:#ffb7d5><bold>Applies to: {scope}</bold></color>"
+    scope-root-lore: "<color:#f5f5f5>Also applies to subclaims that inherit</color>"
+    scope-inherit-lore: "<color:#f5f5f5>Inherits members of claim #{root}</color>"
+    scope-own-lore: "<color:#f5f5f5>Does not inherit claim #{root}; only these members</color>"
     none: "<color:#a8a8a8><bold>No one is trusted yet</bold></color>"
     none-lore: "<color:#a8a8a8>Press 'Add member' to bring your friends in</color>"
     cell-name: "<color:#ffb7d5><bold>{name}</bold></color> <color:#6fd8e8>· {level}</color>"
@@ -501,6 +513,9 @@ menu:
     manage-lore:
       - "<color:#f5f5f5>Can add or remove members for this claim (cannot change rules or grant manager rights)</color>"
   manage:
+    spawn-set-name: "<color:#ffb7d5><bold>Set spawn point</bold></color>"
+    spawn-clear-name: "<color:#fca5a5><bold>Clear spawn point</bold></color>"
+    spawn-nothing: "<color:#a8a8a8>No custom spawn point</color>"
     belongs-root: "<color:#a8a8a8>Part of main claim #{root}</color>"
     rename-name: "<color:#ffd166><bold>Claim nickname</bold></color>"
     rename-action: "Type a new nickname in chat"
@@ -538,6 +553,11 @@ menu:
     admin-delete-lore: "<color:#f5f5f5>Delete this area directly, no claim blocks refunded</color>"
     admin-delete-action: "Go to confirm"
   confirm:
+    clear-spawn-name: "<color:#fca5a5><bold>Clear the spawn point of {root}?</bold></color>"
+    clear-spawn-lore:
+      - "<color:#f5f5f5>Current position {coords}</color>"
+      - "<color:#f5f5f5>Teleports will use the claim centre</color>"
+    clear-spawn-action: "Clear"
     page: "Confirm"
     accept: "<color:#a7f3d0><bold>Confirm</bold></color>"
     decline: "<color:#fca5a5><bold>Cancel</bold></color>"
@@ -572,9 +592,9 @@ menu:
     page: "<color:#ffd166><bold>Page {page} / {pages}</bold></color>"
     help: "<color:#ffb7d5><bold>How to use</bold></color>"
     help-lore:
-      - "<color:#f5f5f5>Open this while standing in a subclaim to edit that subclaim</color>"
-      - "<color:#f5f5f5>Rules: left click allow, right click deny, Shift to inherit</color>"
-      - "<color:#a8a8a8>Rules not set on a subclaim follow the main claim</color>"
+      - "<color:#f5f5f5>Open it inside a subclaim to edit that subclaim</color>"
+      - "<color:#f5f5f5>Rules: pick one, then press Allow, Deny or Inherit</color>"
+      - "<color:#a8a8a8>Unset subclaim rules follow the parent claim</color>"
       - "<color:#a8a8a8>Commands: /csettings, /cmob, /cfire, /ctnt, /pvp</color>"
     close: "<color:#a8a8a8><bold>Close</bold></color>"
   trust-result:

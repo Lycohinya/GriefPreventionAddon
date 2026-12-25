@@ -1,6 +1,7 @@
 package com.tinyyana.griefPreventionAddon.gui
 
 import com.tinyyana.griefPreventionAddon.policy.ClaimFlag
+import com.tinyyana.griefPreventionAddon.policy.TriState
 import com.tinyyana.lycoLib.menu.GuardedMenu
 import me.ryanhamshire.GriefPrevention.ClaimPermission
 import org.bukkit.Material
@@ -28,7 +29,8 @@ enum class ConfirmKind(val returnPage: MenuPage) {
     ABANDON(MenuPage.MANAGE),
     ADMIN_DELETE(MenuPage.MANAGE),
     REMOVE_MEMBER(MenuPage.MEMBER_DETAIL),
-    CLEAR_TRUST(MenuPage.MEMBERS),
+    CLEAR_TRUST(MenuPage.MANAGE),
+    CLEAR_SPAWN(MenuPage.MANAGE),
     RESET_RULES(MenuPage.RULES),
 }
 
@@ -37,7 +39,10 @@ enum class ConfirmKind(val returnPage: MenuPage) {
  */
 sealed interface MenuAction {
     data class Go(val page: MenuPage, val scopeId: Long? = null, val memberId: String? = null, val pageIndex: Int = 0) : MenuAction
-    data class Flag(val flag: ClaimFlag) : MenuAction
+    /** 規則頁:選一條(或換類別、翻頁),只改畫面。 */
+    data class SelectRule(val category: Int, val pageIndex: Int, val key: String?) : MenuAction
+    /** 規則頁三顆按鈕:明確指定要改成哪一態。 */
+    data class SetRule(val flag: ClaimFlag, val target: TriState) : MenuAction
     data class MemberLevel(val memberId: String, val level: ClaimPermission) : MenuAction
     data class MemberManager(val memberId: String, val grant: Boolean) : MenuAction
     data class SubRestriction(val restrict: Boolean) : MenuAction
@@ -46,7 +51,7 @@ sealed interface MenuAction {
     data class Turn(val delta: Int) : MenuAction
     data object Teleport : MenuAction
     data object Rename : MenuAction
-    data object Spawn : MenuAction
+    data object SetSpawn : MenuAction
     data object SubdivideMode : MenuAction
     data object BasicMode : MenuAction
     data object AdminPanel : MenuAction
@@ -75,6 +80,8 @@ data class PageModel(
     val title: String,
     val bands: List<Band>,
     val footer: Map<FooterSlot, Cell>,
+    /** 固定格位的頁面(規則頁):有值就照格號放,不走 [RailLayout] 的分組。 */
+    val fixed: Map<Int, Cell>? = null,
 )
 
 /** 這個視窗目前在看什麼。換頁就是換一份 state 重開視窗(Paper 26.2 不能改已開視窗的標題)。 */
@@ -84,9 +91,11 @@ data class MenuState(
     val pageIndex: Int = 0,
     val memberId: String? = null,
     val confirm: ConfirmKind? = null,
+    val category: Int = 0,
+    val selected: String? = null,
 )
 
-class ClaimMenuHolder(val viewer: UUID, val state: MenuState) : InventoryHolder, GuardedMenu {
+class ClaimMenuHolder(val viewer: UUID, var state: MenuState) : InventoryHolder, GuardedMenu {
     private lateinit var inv: Inventory
     val actions = HashMap<Int, MenuAction>()
 
