@@ -67,6 +67,8 @@ data class Cell(
     val glint: Boolean = false,
     val action: MenuAction? = null,
     val head: UUID? = null,
+    /** 頁碼格專用:`1/N`。有值且面板畫得出來時,字寫在底欄上,這一格只留透明的說明。 */
+    val pageNumber: String? = null,
 )
 
 /** 一組:看得到的組名 + 這組的格子。 */
@@ -101,6 +103,9 @@ class ClaimMenuHolder(val viewer: UUID, var state: MenuState) : InventoryHolder,
 
     /** 這一次開啟時算出來的背景狀態;同頁重繪沿用,不重新判斷。 */
     var decorated: Boolean = false
+
+    /** 標題上現在寫著的頁碼;開著的視窗改不了標題,不一樣就得重開。 */
+    var paintedPage: String? = null
 
     fun setInventory(inventory: Inventory) {
         inv = inventory

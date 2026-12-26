@@ -265,7 +265,7 @@ class ClaimMenuPages(
             action = if (c.canEditRules && overrides > 0) MenuAction.AskConfirm(ConfirmKind.RESET_RULES) else null,
         )
         if (index > 0) out[RulesLayout.PREVIOUS] = Cell("previous_page", Material.ARROW, c.t("menu.footer.previous"), action = MenuAction.SelectRule(category, index - 1, null))
-        if (pages > 1) out[RulesLayout.INDICATOR] = Cell("page_indicator", Material.PAPER, c.t("menu.footer.page", "page" to index + 1, "pages" to pages))
+        if (pages > 1) out[RulesLayout.INDICATOR] = Cell("page_indicator", Material.PAPER, c.t("menu.footer.page", "page" to index + 1, "pages" to pages), pageNumber = GuiPageNumber.words(index + 1, pages))
         if (index < pages - 1) out[RulesLayout.NEXT] = Cell("next_page", Material.ARROW, c.t("menu.footer.next"), action = MenuAction.SelectRule(category, index + 1, null))
         val following = (category + 1) % groups.size
         out[RulesLayout.NEXT_CATEGORY] = Cell(
@@ -481,7 +481,7 @@ class ClaimMenuPages(
             )
         }
         return PageModel(
-            c.t("menu.title", "scope" to c.scopeLabel, "page" to esc(nameOf(c, e))),
+            c.t("menu.title", "scope" to c.scopeLabel, "page" to c.t("menu.members.detail-title")),
             bands,
             footer(c, back = MenuAction.Go(MenuPage.MEMBERS, c.claim.getID())),
         )
@@ -701,10 +701,14 @@ class ClaimMenuPages(
         if (c.admin) out[FooterSlot.HOME] = Cell("admin", Material.COMMAND_BLOCK, c.t("menu.footer.admin"), listOf(c.t("menu.hint.left", "action" to c.t("menu.footer.admin-action"))), action = MenuAction.AdminPanel)
         if (pages > 1) {
             if (index > 0) out[FooterSlot.PREVIOUS] = Cell("previous_page", Material.ARROW, c.t("menu.footer.previous"), action = MenuAction.Turn(-1))
-            out[FooterSlot.INDICATOR] = Cell("page_indicator", Material.PAPER, c.t("menu.footer.page", "page" to index + 1, "pages" to pages))
+            out[FooterSlot.INDICATOR] = Cell("page_indicator", Material.PAPER, c.t("menu.footer.page", "page" to index + 1, "pages" to pages), pageNumber = GuiPageNumber.words(index + 1, pages))
             if (index < pages - 1) out[FooterSlot.NEXT] = Cell("next_page", Material.ARROW, c.t("menu.footer.next"), action = MenuAction.Turn(1))
         }
-        out[FooterSlot.HELP] = Cell("help", Material.KNOWLEDGE_BOOK, c.t("menu.footer.help"), c.tl("menu.footer.help-lore"))
+        // 標題只寫頁名;目前在哪一塊花域寫在每一頁都有的說明鍵上
+        out[FooterSlot.HELP] = Cell(
+            "help", Material.KNOWLEDGE_BOOK, c.t("menu.footer.help"),
+            listOf(c.t("menu.line.current", "value" to c.scopeLabel)) + c.tl("menu.footer.help-lore"),
+        )
         out[FooterSlot.CLOSE] = Cell("close", Material.BARRIER, c.t("menu.footer.close"), action = MenuAction.Close)
         return out
     }
@@ -713,7 +717,7 @@ class ClaimMenuPages(
         val parts = ArrayList<String>()
         e.level?.let { parts += c.t("menu.level.${GpCompat.levelKey(it)}") }
         if (e.manager) parts += c.t("menu.level.manage")
-        return parts.joinToString(" · ").ifEmpty { c.t("menu.level.none") }
+        return parts.joinToString("、").ifEmpty { c.t("menu.level.none") }
     }
 
     private fun nameOf(c: Ctx, e: TrustEntry): String = when {

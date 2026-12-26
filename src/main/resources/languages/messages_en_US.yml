@@ -71,10 +71,10 @@ name:
   duplicate-name: "<red>Another claim (#{otherId}) owned by you already uses the alias \"{name}\"! Please choose a different name.</red>"
   usage: "<yellow>Usage: /cname <alias> or /cname clear or /cname <claimId> <alias></yellow>"
   list-header: "<color:#f9a8d4><bold>❀ Your Claims List</bold></color><color:#a8a8a8> (Click to teleport)</color>"
-  list-entry: "  <click:run_command:/claimtp {target}><hover:show_text:'<gray>Click to teleport to {name}</gray>'><color:#ffd166>❀</color> <color:#ff8fc4><bold>{name}</bold></color> <color:#a8a8a8>(#{claimId} · {width}×{height})</color> <color:#6fd8e8><bold>[Teleport]</bold></color></hover></click>"
+  list-entry: "  <click:run_command:/claimtp {target}><hover:show_text:'<gray>Click to teleport to {name}</gray>'><color:#ffd166>❀</color> <color:#ff8fc4><bold>{name}</bold></color> <color:#a8a8a8>(#{claimId}，{width}×{height})</color> <color:#6fd8e8><bold>[Teleport]</bold></color></hover></click>"
   # 2026-09-25: see zh_TW's claim-entry comment (root cause of the /ctp alias display bug).
   # Old key kept for on-disk files that already have it; code now uses this one.
-  claim-entry: "  <click:run_command:/claimtp {target}><hover:show_text:'<gray>Click to teleport to this claim</gray>'><color:#ffd166>❀</color> <color:#ff8fc4><bold>{name}</bold></color> <color:#a8a8a8>(#{claimId} · {width}×{height})</color> <color:#6fd8e8><bold>[Teleport]</bold></color></hover></click>"
+  claim-entry: "  <click:run_command:/claimtp {target}><hover:show_text:'<gray>Click to teleport to this claim</gray>'><color:#ffd166>❀</color> <color:#ff8fc4><bold>{name}</bold></color> <color:#a8a8a8>(#{claimId}，{width}×{height})</color> <color:#6fd8e8><bold>[Teleport]</bold></color></hover></click>"
   claim-blocks-info: "<color:#a8a8a8>Available Claim Blocks: <color:#ffd166><bold>{remaining}</bold></color> / {total} blocks</color>"
 
 teleport:
@@ -152,10 +152,12 @@ gui:
 
   footer-help-name: "<color:#ffb7d5><bold>Claim Settings Help</bold></color>"
   footer-help-lore:
-    - "<gray>Settings apply in real-time across this claim</gray>"
+    - "<gray>Settings apply in real-time</gray>"
+    - "<gray>across this claim</gray>"
     - ""
     - "<dark_gray>Permission</dark_gray> <white>Only owner or admin can edit</white>"
-    - "<dark_gray>Shortcuts</dark_gray> <white>/ctp, /cname, /ctnt, /pvp, /csethome, /cmob</white>"
+    - "<dark_gray>Shortcuts</dark_gray> <white>/ctp, /cname, /ctnt</white>"
+    - "<white>/pvp, /csethome, /cmob</white>"
 
   footer-close-name: "<color:#a8a8a8><bold>Close Menu</bold></color>"
   footer-close-action: "<yellow><bold>Left-Click</bold></yellow><white> Close this interface</white>"
@@ -229,7 +231,7 @@ settings:
     action-disable: "Restore natural spawning"
 
 admin:
-  list-title: "Claims Management ({page}/{totalPages})"
+  list-title: "Claims"
   no-claims: "<yellow>There are currently no claims registered on the server.</yellow>"
   claim-deleted: "<color:#fca5a5>Force deleted claim #{claimId} and purged all associated data.</color>"
   teleported: "<color:#a8a8a8>[Admin] Teleported to claim #{claimId} center.</color>"
@@ -269,13 +271,14 @@ admin:
     - "<dark_gray>Current Filter</dark_gray> <color:#ffd166>{current}</color>"
     - "<dark_gray>Matching Claims</dark_gray> <color:#a8a8a8>{count} claims</color>"
     - ""
-    - "<yellow><bold>Left-Click</bold></yellow><white> Cycle filter (All → Player → Admin)</white>"
+    - "<yellow><bold>Left-Click</bold></yellow><white> Cycle filter</white>"
+    - "<white>All → Player → Admin</white>"
 
   prev-page-name: "<color:#6fd8e8><bold>Previous Page</bold></color>"
   prev-page-lore: "<gray>Go to page {page}</gray>"
   next-page-name: "<color:#6fd8e8><bold>Next Page</bold></color>"
   next-page-lore: "<gray>Go to page {page}</gray>"
-  page-indicator-name: "<color:#ffd166><bold>Page {page} / {totalPages}</bold></color>"
+  page-indicator-name: "<color:#ffd166><bold>{page}/{totalPages}</bold></color>"
   page-indicator-lore: "<gray>{count} total claims</gray>"
   close-name: "<color:#fca5a5><bold>Close Panel</bold></color>"
   close-lore: "<gray>Click to close this window</gray>"
@@ -358,7 +361,7 @@ flag:
 
 # ---------------------------------------------------------------- Claim menu
 menu:
-  title: "{scope} · {page}"
+  title: "{page}"
   none: "Not set"
   yes-word: "Yes"
   no-word: "No"
@@ -444,12 +447,12 @@ menu:
     category-name: "<color:#ffd166><bold>{name}</bold></color> <color:#a8a8a8>{count} rules</color>"
     category-previous: "Previous category"
     category-next: "<color:#6fd8e8><bold>Next category: {name}</bold></color>"
-    cell-selected: "<color:#ffd166><bold>▶ {name}</bold></color> <color:#6fd8e8>· {state}</color>"
+    cell-selected: "<color:#ffd166><bold>▶ {name}</bold></color><color:#6fd8e8>，{state}</color>"
     select-action: "Select this rule"
     button-name: "<color:#ffb7d5><bold>{value}</bold></color> <color:#6fd8e8>{mark}</color>"
     already: "<color:#6fd8e8>Already set to this</color>"
     reset-nothing: "<color:#a8a8a8>Nothing is set here</color>"
-    cell-name: "<color:#ffb7d5><bold>{name}</bold></color> <color:#6fd8e8>· {state}</color>"
+    cell-name: "<color:#ffb7d5><bold>{name}</bold></color><color:#6fd8e8>，{state}</color>"
     inherit-parent: "Follow main claim"
     inherit-default: "Follow server default"
     world-no-fire: "<color:#fca5a5>Fire does not spread on its own in this world (world rule)</color>"
@@ -465,8 +468,9 @@ menu:
     scope-own-lore: "<color:#f5f5f5>Does not inherit claim #{root}; only these members</color>"
     none: "<color:#a8a8a8><bold>No one is trusted yet</bold></color>"
     none-lore: "<color:#a8a8a8>Press 'Add member' to bring your friends in</color>"
-    cell-name: "<color:#ffb7d5><bold>{name}</bold></color> <color:#6fd8e8>· {level}</color>"
+    cell-name: "<color:#ffb7d5><bold>{name}</bold></color><color:#6fd8e8>，{level}</color>"
     open-action: "Adjust permission"
+    detail-title: "Member"
     add-name: "<color:#ff8fc4><bold>Add member</bold></color>"
     add-action: "Pick from online players"
     pick-action: "Pick this player, then choose a permission"
@@ -505,13 +509,19 @@ menu:
     manage: "Manage"
     none: "No permission"
     build-lore:
-      - "<color:#f5f5f5>Place and break blocks, plus everything container and access can do</color>"
+      - "<color:#f5f5f5>Place and break blocks, plus</color>"
+      - "<color:#f5f5f5>everything container and</color>"
+      - "<color:#f5f5f5>access can do</color>"
     container-lore:
-      - "<color:#f5f5f5>Open chests and furnaces, harvest crops, plus everything access can do</color>"
+      - "<color:#f5f5f5>Open chests and furnaces,</color>"
+      - "<color:#f5f5f5>harvest crops, plus everything</color>"
+      - "<color:#f5f5f5>access can do</color>"
     access-lore:
       - "<color:#f5f5f5>Use doors, buttons, levers and beds</color>"
     manage-lore:
-      - "<color:#f5f5f5>Can add or remove members for this claim (cannot change rules or grant manager rights)</color>"
+      - "<color:#f5f5f5>Can add or remove members</color>"
+      - "<color:#f5f5f5>for this claim (cannot change</color>"
+      - "<color:#f5f5f5>rules or grant manager rights)</color>"
   manage:
     spawn-set-name: "<color:#ffb7d5><bold>Set spawn point</bold></color>"
     spawn-clear-name: "<color:#fca5a5><bold>Clear spawn point</bold></color>"
@@ -527,7 +537,9 @@ menu:
     spawn-clear: "Reset to claim center"
     subdivide-name: "<color:#ffb7d5><bold>Create subclaim</bold></color>"
     subdivide-lore:
-      - "<color:#f5f5f5>Cut out a piece of this claim that can have its own rules and members</color>"
+      - "<color:#f5f5f5>Cut out a piece of this claim</color>"
+      - "<color:#f5f5f5>that can have its own rules</color>"
+      - "<color:#f5f5f5>and members</color>"
     subdivide-action: "Switch to the subclaim tool"
     subdivide-guide:
       - "<color:#f9a8d4>Golden shovel switched to subclaim mode</color>"
@@ -535,7 +547,9 @@ menu:
       - "<color:#a8a8a8>When done, type /basicclaims to switch back to normal claiming</color>"
     resize-name: "<color:#ffb7d5><bold>Resize</bold></color>"
     resize-lore:
-      - "<color:#f5f5f5>Right click a corner with the golden shovel, then click the new position to grow or shrink it</color>"
+      - "<color:#f5f5f5>Right click a corner with the</color>"
+      - "<color:#f5f5f5>golden shovel, then click the</color>"
+      - "<color:#f5f5f5>new position to grow or shrink</color>"
     resize-action: "Switch back to the normal claim tool"
     resize-guide:
       - "<color:#f9a8d4>Golden shovel switched back to normal claim mode</color>"
@@ -543,10 +557,14 @@ menu:
     abandon-name: "<color:#fca5a5><bold>Abandon this claim</bold></color>"
     abandon-sub-name: "<color:#fca5a5><bold>Delete this subclaim</bold></color>"
     abandon-lore:
-      - "<color:#f5f5f5>The whole area loses protection, deleted along with its {count} subclaims</color>"
+      - "<color:#f5f5f5>The whole area loses protection,</color>"
+      - "<color:#f5f5f5>deleted along with its</color>"
+      - "<color:#f5f5f5>{count} subclaims</color>"
       - "<color:#a8a8a8>Claim blocks are refunded to you</color>"
     abandon-sub-lore:
-      - "<color:#f5f5f5>Only deletes this subclaim, the main claim and other subclaims are unaffected</color>"
+      - "<color:#f5f5f5>Only deletes this subclaim, the</color>"
+      - "<color:#f5f5f5>main claim and other subclaims</color>"
+      - "<color:#f5f5f5>are unaffected</color>"
     abandon-action: "Go to confirm"
     abandon-stand-inside: "<yellow>Stand inside {scope} first, then confirm again</yellow>"
     admin-delete-name: "<color:#fca5a5><bold>Admin delete</bold></color>"
@@ -564,16 +582,20 @@ menu:
     no-action: "Back to previous page"
     abandon-name: "<color:#fca5a5><bold>Abandon {scope}?</bold></color>"
     abandon-lore:
-      - "<color:#f5f5f5>Protection is removed immediately and cannot be undone</color>"
-      - "<color:#a8a8a8>You must be standing inside this area to finish</color>"
+      - "<color:#f5f5f5>Protection is removed immediately</color>"
+      - "<color:#f5f5f5>and cannot be undone</color>"
+      - "<color:#a8a8a8>You must be standing inside</color>"
+      - "<color:#a8a8a8>this area to finish</color>"
     abandon-action: "Abandon"
     admin-delete-name: "<color:#fca5a5><bold>Delete {scope}?</bold></color>"
     admin-delete-lore:
-      - "<color:#f5f5f5>Deleted along with its subclaims and all rules, cannot be undone</color>"
+      - "<color:#f5f5f5>Deleted along with its subclaims</color>"
+      - "<color:#f5f5f5>and all rules, cannot be undone</color>"
     admin-delete-action: "Delete"
     remove-member-name: "<color:#fca5a5><bold>Remove {name}?</bold></color>"
     remove-member-lore:
-      - "<color:#f5f5f5>All of this player's permissions in {scope} will be revoked</color>"
+      - "<color:#f5f5f5>All of this player's permissions</color>"
+      - "<color:#f5f5f5>in {scope} will be revoked</color>"
     remove-member-action: "Remove"
     clear-trust-name: "<color:#fca5a5><bold>Revoke all trust in {scope}?</bold></color>"
     clear-trust-lore:
@@ -581,7 +603,8 @@ menu:
     clear-trust-action: "Revoke all"
     reset-rules-name: "<color:#fca5a5><bold>Clear the rules set in {scope}?</bold></color>"
     reset-rules-lore:
-      - "<color:#f5f5f5>All rules go back to inherit, other scopes are unaffected</color>"
+      - "<color:#f5f5f5>All rules go back to inherit,</color>"
+      - "<color:#f5f5f5>other scopes are unaffected</color>"
     reset-rules-action: "Clear"
   footer:
     back: "<color:#a8a8a8><bold>Back</bold></color>"
@@ -589,13 +612,16 @@ menu:
     admin-action: "Open the admin panel"
     previous: "<color:#6fd8e8><bold>Previous page</bold></color>"
     next: "<color:#6fd8e8><bold>Next page</bold></color>"
-    page: "<color:#ffd166><bold>Page {page} / {pages}</bold></color>"
+    page: "<color:#ffd166><bold>{page}/{pages}</bold></color>"
     help: "<color:#ffb7d5><bold>How to use</bold></color>"
     help-lore:
-      - "<color:#f5f5f5>Open it inside a subclaim to edit that subclaim</color>"
-      - "<color:#f5f5f5>Rules: pick one, then press Allow, Deny or Inherit</color>"
+      - "<color:#f5f5f5>Open it inside a subclaim</color>"
+      - "<color:#f5f5f5>to edit that subclaim</color>"
+      - "<color:#f5f5f5>Rules: pick one, then press</color>"
+      - "<color:#f5f5f5>Allow, Deny or Inherit</color>"
       - "<color:#a8a8a8>Unset subclaim rules follow the parent claim</color>"
-      - "<color:#a8a8a8>Commands: /csettings, /cmob, /cfire, /ctnt, /pvp</color>"
+      - "<color:#a8a8a8>Commands: /csettings, /cmob,</color>"
+      - "<color:#a8a8a8>/cfire, /ctnt, /pvp</color>"
     close: "<color:#a8a8a8><bold>Close</bold></color>"
   trust-result:
     ok: "<color:#a7f3d0>Updated</color>"
@@ -619,7 +645,7 @@ menu:
     trust-manage: "/pt {name}"
     untrust: "/ut {name}"
     restrict: "/rsc"
-    spawn: "/cspawn · /cspawn clear"
+    spawn: "/cspawn，/cspawn clear"
     subdivide: "/sc"
     basic: "/bc"
     abandon: "/unclaim"

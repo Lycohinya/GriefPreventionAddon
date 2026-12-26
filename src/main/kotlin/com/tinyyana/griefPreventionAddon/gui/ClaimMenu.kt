@@ -93,7 +93,7 @@ class ClaimMenu(
             player.closeInventory()
             return
         }
-        renderer.redraw(player, holder, pages.build(pages.ctx(player, claim, holder.state)))
+        if (!renderer.redraw(player, holder, pages.build(pages.ctx(player, claim, holder.state)))) reopenLater(player, holder.state)
     }
 
     fun handle(player: Player, holder: ClaimMenuHolder, slot: Int, click: ClickType) {

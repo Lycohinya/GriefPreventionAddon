@@ -1,5 +1,8 @@
 package com.tinyyana.griefPreventionAddon.gui
 
+import com.tinyyana.lycoLib.style.LycoText
+import com.tinyyana.lycoLib.icon.LycoIcons
+import net.kyori.adventure.text.minimessage.MiniMessage
 import com.tinyyana.lycoLib.menu.MenuBuilder
 import com.tinyyana.lycoLib.menu.MenuShell
 import com.tinyyana.lycoLib.menu.MenuSize
@@ -21,7 +24,7 @@ class ClaimAdminListGuiService(
     private val store: ClaimSettingsStore,
     private val settings: ClaimSettingsService,
     private val lang: LanguageManager,
-    private val builder: MenuBuilder = MenuBuilder(),
+    private val builder: MenuBuilder = MenuBuilder(MiniMessage.miniMessage()),
 ) {
     companion object {
         const val PAGE_SIZE = 36
@@ -60,7 +63,7 @@ class ClaimAdminListGuiService(
             pageClaims = pageClaims,
         )
 
-        val titleTemplate = lang.raw(player, "admin.list-title") ?: "Claims Management ({page}/{totalPages})"
+        val titleTemplate = lang.raw(player, "admin.list-title") ?: "Claims"
         val title = titleTemplate
             .replace("{page}", currentPage.toString())
             .replace("{totalPages}", totalPages.toString())
@@ -70,7 +73,10 @@ class ClaimAdminListGuiService(
         // 以前畫在同一片底上,所以最後一列讀起來像「第三十七張卡片」。
         val shell = MenuShell.banded(MenuSize.LARGE, listOf(0, 4))
         holder.decorated = MenuShell.decorated(player, shell)
-        val inv = builder.build(holder, MenuSize.LARGE, MenuShell.title(player, shell, title))
+        val frameTitle = MenuShell.title(player, shell, title)
+        val paged = holder.decorated && totalPages > 1
+        val numbered = if (paged) GuiPageNumber.insert(frameTitle, GuiPageNumber.words(currentPage, totalPages)) else frameTitle
+        val inv = builder.build(holder, MenuSize.LARGE, numbered)
         holder.setInventory(inv)
 
         render(inv, holder, allClaims, filtered, player)
@@ -213,14 +219,24 @@ class ClaimAdminListGuiService(
             .replace("{totalPages}", holder.totalPages.toString())
         val pageIndicatorLore = (lang.raw(player, "admin.page-indicator-lore") ?: "<gray>{count} total claims</gray>")
             .replace("{count}", filteredClaims.size.toString())
-        builder.placeIcon(
-            inventory = inv,
-            slot = nav.pageIndicator,
-            iconId = "page_indicator",
-            name = pageIndicatorName,
-            lore = listOf(pageIndicatorLore),
-            fallback = Material.PAPER,
-        )
+        if (holder.decorated && holder.totalPages > 1) {
+            // 頁碼已經寫在底欄上,這一格只留滑過去的總筆數
+            val hitbox = LycoIcons.itemOr("works_hitbox", Material.GRAY_STAINED_GLASS_PANE)
+            hitbox.editMeta { meta ->
+                meta.displayName(LycoText.upright(pageIndicatorName))
+                meta.lore(listOf(LycoText.upright(pageIndicatorLore)))
+            }
+            inv.setItem(nav.pageIndicator, hitbox)
+        } else {
+            builder.placeIcon(
+                inventory = inv,
+                slot = nav.pageIndicator,
+                iconId = "page_indicator",
+                name = pageIndicatorName,
+                lore = listOf(pageIndicatorLore),
+                fallback = Material.PAPER,
+            )
+        }
 
         if (holder.page < holder.totalPages) {
             val nextName = lang.raw(player, "admin.next-page-name") ?: "<color:#6fd8e8><bold>Next Page</bold></color>"

@@ -9,6 +9,7 @@ import com.tinyyana.lycoLib.menu.NavigationSlots
 import com.tinyyana.lycoLib.style.LycoText
 import com.tinyyana.lycoLib.style.deserializeUpright
 import com.tinyyana.lycoLib.ui.PanelText
+import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.MiniMessage
 import org.bukkit.Bukkit
 import org.bukkit.Material
@@ -26,7 +27,7 @@ import org.bukkit.inventory.meta.SkullMeta
  */
 class ClaimMenuRenderer(
     private val tabs: (Player, ClaimMenuHolder) -> List<Cell>,
-    private val builder: MenuBuilder = MenuBuilder(),
+    private val builder: MenuBuilder = MenuBuilder(MiniMessage.miniMessage()),
 ) {
     private val mm = MiniMessage.miniMessage()
     private val size = MenuSize.LARGE
@@ -45,30 +46,43 @@ class ClaimMenuRenderer(
             MenuHeadings.Heading(bp.labelSlot, RailLayout.LABEL_CELLS, MenuHeadings.fit(band.heading, RailLayout.LABEL_CELLS), band.heading)
         } else emptyList()
 
-        val title = if (headed) {
-            MenuShell.title(player, glyph, LycoText.upright(model.title), headings)
-        } else {
-            MenuShell.title(player, glyph, model.title)
-        }
+        val title = withPage(
+            if (headed) MenuShell.title(player, glyph, LycoText.upright(model.title), headings)
+            else MenuShell.title(player, glyph, model.title),
+            holder, model,
+        )
         val inv = builder.build(holder, size, title)
         holder.setInventory(inv)
         draw(inv, holder, model, plan, headed, player)
         player.openInventory(inv)
     }
 
-    /** 同一頁內重畫(標題不變,例如切換一項規則之後)。 */
-    fun redraw(player: Player, holder: ClaimMenuHolder, model: PageModel) {
-        if (model.fixed != null) return drawFixed(holder.inventory, holder, model, player)
-        val plan = RailLayout.plan(model.bands.map { it.id to it.cells.size }) ?: return open(player, holder, model)
+    /** 同一頁內重畫(標題不變,例如切換一項規則之後)。回 false 代表標題上的頁碼過期了,呼叫端要重開。 */
+    fun redraw(player: Player, holder: ClaimMenuHolder, model: PageModel): Boolean {
+        if (holder.decorated && pageNumberOf(model) != holder.paintedPage) return false
+        if (model.fixed != null) {
+            drawFixed(holder.inventory, holder, model, player)
+            return true
+        }
+        val plan = RailLayout.plan(model.bands.map { it.id to it.cells.size }) ?: return false
         val headed = holder.decorated && MenuHeadings.available(player) &&
             model.bands.filter { it.cells.isNotEmpty() }.all { PanelText.supports(it.heading) }
         draw(holder.inventory, holder, model, plan, headed, player)
+        return true
+    }
+
+    private fun pageNumberOf(model: PageModel): String? =
+        (model.fixed?.get(RulesLayout.INDICATOR) ?: model.footer[FooterSlot.INDICATOR])?.pageNumber
+
+    private fun withPage(title: Component, holder: ClaimMenuHolder, model: PageModel): Component {
+        holder.paintedPage = pageNumberOf(model).takeIf { holder.decorated }
+        return holder.paintedPage?.let { GuiPageNumber.insert(title, it) } ?: title
     }
 
     private fun openFixed(player: Player, holder: ClaimMenuHolder, model: PageModel) {
         val glyph = MenuShell.page(size)
         holder.decorated = MenuShell.decorated(player, glyph)
-        val inv = builder.build(holder, size, MenuShell.title(player, glyph, model.title))
+        val inv = builder.build(holder, size, withPage(MenuShell.title(player, glyph, model.title), holder, model))
         holder.setInventory(inv)
         drawFixed(inv, holder, model, player)
         player.openInventory(inv)
@@ -127,15 +141,23 @@ class ClaimMenuRenderer(
                 if (cell.glint) meta.setEnchantmentGlintOverride(true)
             }
             inv.setItem(slot, stack)
+        } else if (cell.pageNumber != null && holder.decorated) {
+            // 頁碼已經寫在底欄上,這一格只留滑過去的說明
+            inv.setItem(slot, labelHitbox(cell.name, cell.lore))
         } else {
             builder.placeIcon(inv, slot, cell.iconId, cell.name, cell.lore, cell.fallback, cell.glint)
         }
         cell.action?.let { holder.actions[slot] = it }
     }
 
-    private fun labelHitbox(label: String): ItemStack =
+    private fun labelHitbox(label: String): ItemStack = labelHitbox("<color:#ffd166><bold>$label</bold></color>", emptyList())
+
+    private fun labelHitbox(name: String, lore: List<String>): ItemStack =
         LycoIcons.itemOr("works_hitbox", Material.GRAY_STAINED_GLASS_PANE).also { stack ->
-            stack.editMeta { meta -> meta.displayName(mm.deserializeUpright("<color:#ffd166><bold>$label</bold></color>")) }
+            stack.editMeta { meta ->
+                meta.displayName(mm.deserializeUpright(name))
+                if (lore.isNotEmpty()) meta.lore(lore.map { mm.deserializeUpright(it) })
+            }
         }
 
     companion object {
