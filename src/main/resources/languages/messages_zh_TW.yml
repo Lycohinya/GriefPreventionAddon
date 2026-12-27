@@ -371,6 +371,10 @@ menu:
     rules: "環境與保護"
     members: "信任與成員"
     manage: "花域管理"
+  # 題名牌用的頁名,只放純文字
+  page:
+    mine: "我的花域"
+    scopes: "子花域"
   short:
     overview: "總覽"
     rules: "保護"

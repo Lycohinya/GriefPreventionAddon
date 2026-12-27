@@ -372,6 +372,10 @@ menu:
     rules: "Environment & Protection"
     members: "Trust & Members"
     manage: "Claim Management"
+  # 題名牌用的頁名,只放純文字
+  page:
+    mine: "My claims"
+    scopes: "Subclaims"
   short:
     overview: "Overview"
     rules: "Guard"

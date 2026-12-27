@@ -144,7 +144,11 @@ class ClaimAdminListGuiService(
                     .replace("{sethome}", sethomeText)
             }
 
-            val iconId = if (isAdmin) "admin" else "claim"
+            val iconId = when {
+                isAdmin -> "locked"
+                isSub -> "home_point"
+                else -> "section_home_land"
+            }
             builder.placeIcon(
                 inventory = inv,
                 slot = index,

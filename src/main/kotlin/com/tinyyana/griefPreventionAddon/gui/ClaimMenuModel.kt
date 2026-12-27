@@ -16,6 +16,9 @@ enum class MenuPage(val tab: MenuPage? = null) {
     MEMBER_DETAIL(MEMBERS), ADD_MEMBER(MEMBERS),
     CONFIRM;
 
+    /** 領地清單頁(挑一塊地),不是某一塊地的設定頁。 */
+    val isList: Boolean get() = this == SCOPES || this == MY_CLAIMS
+
     /** 這一頁亮哪個頁籤。 */
     val highlightedTab: MenuPage? get() = if (this in TABS) this else tab
 

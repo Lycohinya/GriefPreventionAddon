@@ -67,13 +67,13 @@ data class ClaimFlag(
 object ClaimFlags {
     val TNT = ClaimFlag(
         key = ClaimSettingsKeys.TNT, group = FlagGroup.COMBAT, allowStored = true,
-        langKey = "tnt", iconId = "tnt", fallbackMaterial = Material.TNT,
+        langKey = "tnt", iconId = "warning", fallbackMaterial = Material.TNT,
         ownerPermission = "griefpreventionaddon.tnt", othersPermission = "griefpreventionaddon.tnt.others",
         shortName = "tnt", command = "/ctnt",
     )
     val PVP = ClaimFlag(
         key = ClaimSettingsKeys.PVP, group = FlagGroup.COMBAT, allowStored = true,
-        langKey = "pvp", iconId = "pvp", fallbackMaterial = Material.IRON_SWORD,
+        langKey = "pvp", iconId = "rogue_greatsword", fallbackMaterial = Material.IRON_SWORD,
         shortName = "pvp", command = "/pvp",
     )
     /** 有 GP 信任(通行以上)的人能不能在這裡 /sethome;預設允許(= GP 原本的 CommandsRequiringAccessTrust)。 */
@@ -91,19 +91,19 @@ object ClaimFlags {
         ownerPermission = "griefpreventionaddon.sethome", othersPermission = "griefpreventionaddon.sethome.others",
         shortName = "visitor", command = "/csethome visitor", commandDefault = true,
     )
-    val HOSTILE = spawn(ClaimSettingsKeys.NO_HOSTILE_SPAWN, "hostile", "mob_hostile", Material.ZOMBIE_HEAD)
-    val RAIDER = spawn(ClaimSettingsKeys.NO_RAIDER_SPAWN, "raider", "mob_raider", Material.CROSSBOW)
-    val PHANTOM = spawn(ClaimSettingsKeys.NO_PHANTOM_SPAWN, "phantom", "mob_phantom", Material.PHANTOM_MEMBRANE)
-    val SLIME = spawn(ClaimSettingsKeys.NO_SLIME_SPAWN, "slime", "mob_slime", Material.SLIME_BALL)
-    val AMBIENT = spawn(ClaimSettingsKeys.NO_AMBIENT_SPAWN, "ambient", "mob_ambient", Material.FEATHER)
+    val HOSTILE = spawn(ClaimSettingsKeys.NO_HOSTILE_SPAWN, "hostile", "rogue_helmet", Material.ZOMBIE_HEAD)
+    val RAIDER = spawn(ClaimSettingsKeys.NO_RAIDER_SPAWN, "raider", "rogue_crossbow", Material.CROSSBOW)
+    val PHANTOM = spawn(ClaimSettingsKeys.NO_PHANTOM_SPAWN, "phantom", "theme_night", Material.PHANTOM_MEMBRANE)
+    val SLIME = spawn(ClaimSettingsKeys.NO_SLIME_SPAWN, "slime", "binding_agent", Material.SLIME_BALL)
+    val AMBIENT = spawn(ClaimSettingsKeys.NO_AMBIENT_SPAWN, "ambient", "core_armor_lightstep", Material.FEATHER)
     val FIRE_SPREAD = ClaimFlag(
         key = ClaimSettingsKeys.FIRE_SPREAD, group = FlagGroup.FIRE, allowStored = true,
-        langKey = "fire-spread", iconId = "fire_spread", fallbackMaterial = Material.CAMPFIRE,
+        langKey = "fire-spread", iconId = "control_lantern", fallbackMaterial = Material.CAMPFIRE,
         requiresFireTakeover = true, shortName = "spread", command = "/cfire spread",
     )
     val FIRE_BURN = ClaimFlag(
         key = ClaimSettingsKeys.FIRE_BURN, group = FlagGroup.FIRE, allowStored = true,
-        langKey = "fire-burn", iconId = "fire_burn", fallbackMaterial = Material.CHARCOAL,
+        langKey = "fire-burn", iconId = "core_spell_burn", fallbackMaterial = Material.CHARCOAL,
         requiresFireTakeover = true, shortName = "burn", command = "/cfire burn",
     )
 

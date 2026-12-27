@@ -21,6 +21,8 @@ object PlateLayout {
     val CONTENT_ROWS = 1..4
     const val FOOTER_ROW = 5
     const val ROWS_PER_PAGE = 4
+    /** 清單頁沒有頁籤,第 0 列也放內容。 */
+    const val LIST_ROWS_PER_PAGE = 5
     const val RULES_PER_PAGE = 3
     const val HALVES_PER_PAGE = ROWS_PER_PAGE * 2
     val HALF_COLUMNS = listOf(0, 5)

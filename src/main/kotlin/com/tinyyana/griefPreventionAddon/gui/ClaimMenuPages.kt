@@ -88,9 +88,13 @@ class ClaimMenuPages(
         Control(Kind.TAB, PlateLayout.TAB_ROW, index * 2, cell, label = c.t("menu.short.${spec.key}"), selected = on)
     }
 
-    /** 每一頁都從這裡出去:頁籤固定在最上面。標題只寫頁名。 */
+    /** 每一頁都從這裡出去。標題只寫頁名,是純文字(題名牌不解析樣式標籤);清單頁不屬於某一塊地,不畫頁籤。 */
     private fun page(c: Ctx, pageName: String, controls: List<Control>, footer: Map<FooterSlot, Cell>) =
-        PageModel(c.t("menu.title", "scope" to c.scopeLabel, "page" to pageName), tabs(c) + controls, footer)
+        PageModel(
+            c.t("menu.title", "scope" to c.scopeLabel, "page" to PlateLayout.plain(pageName)),
+            if (c.state.page.isList) controls else tabs(c) + controls,
+            footer,
+        )
 
     // ------------------------------------------------------------------ 總覽
 
@@ -106,7 +110,7 @@ class ClaimMenuPages(
             else -> c.t("menu.type.root")
         }
         val infoCell = Cell(
-            "claim", Material.GOLDEN_SHOVEL,
+            "section_home_land", Material.GOLDEN_SHOVEL,
             c.t("menu.overview.info-name", "scope" to c.scopeLabel, "name" to esc(display.appendTo(c.scopeLabel).removePrefix(c.scopeLabel).trim())),
             listOf(
                 c.t("menu.line.type", "value" to typeLine),
@@ -190,7 +194,7 @@ class ClaimMenuPages(
         val isRoot = target.parent == null
         val overrides = store.explicitFor(target.getID()).size
         return Cell(
-            if (isRoot) "claim" else "home_point", if (isRoot) Material.GRASS_BLOCK else Material.MOSS_BLOCK,
+            if (isRoot) "section_home_land" else "home_point", if (isRoot) Material.GRASS_BLOCK else Material.MOSS_BLOCK,
             FlagText.scopeLabel(lang, c.player, target).let { "<color:#ffb7d5><bold>$it</bold></color>" },
             listOf(
                 c.t("menu.line.size", "w" to target.getWidth(), "h" to target.getHeight(), "area" to target.getArea()),
@@ -564,7 +568,7 @@ class ClaimMenuPages(
     private fun scopes(c: Ctx): PageModel {
         val all = listOf(c.root) + c.root.children.filter { it.inDataStore }
         val cells = all.map { scopeJumpCell(c, it).copy(action = MenuAction.Go(MenuPage.OVERVIEW, it.getID())) to "${it.getWidth()}×${it.getHeight()}" }
-        return paged(c, cells, c.t("menu.overview.scope-name"))
+        return paged(c, cells, c.t("menu.page.scopes"))
     }
 
     private fun myClaims(c: Ctx): PageModel {
@@ -572,7 +576,7 @@ class ClaimMenuPages(
         val cells = claims.map { claim ->
             val display = ClaimDisplayName.resolve(store, claim.getID())
             Cell(
-                "claim", Material.GRASS_BLOCK,
+                "section_home_land", Material.GRASS_BLOCK,
                 "<color:#ffb7d5><bold>${esc(display.decorated)}</bold></color>" +
                     if (display.hasAlias) " <color:#a8a8a8>#${claim.getID()}</color>" else "",
                 listOf(
@@ -585,16 +589,16 @@ class ClaimMenuPages(
                 action = MenuAction.Go(MenuPage.OVERVIEW, claim.getID()),
             ) to "${claim.getWidth()}×${claim.getHeight()}"
         }
-        return paged(c, cells, c.t("menu.overview.mine-name"))
+        return paged(c, cells, c.t("menu.page.mine"))
     }
 
     private fun paged(c: Ctx, cells: List<Pair<Cell, String>>, pageName: String): PageModel {
-        val perPage = PlateLayout.ROWS_PER_PAGE
+        val perPage = PlateLayout.LIST_ROWS_PER_PAGE
         val pages = maxOf(1, (cells.size + perPage - 1) / perPage)
         val index = c.state.pageIndex.coerceIn(0, pages - 1)
         return page(
             c, pageName,
-            PlateLayout.rows(cells.drop(index * perPage).take(perPage)),
+            PlateLayout.rows(cells.drop(index * perPage).take(perPage), firstRow = 0),
             footer(c, index, pages, back = MenuAction.Go(MenuPage.OVERVIEW, c.claim.getID())),
         )
     }
@@ -633,7 +637,7 @@ class ClaimMenuPages(
     private fun footer(c: Ctx, index: Int = 0, pages: Int = 1, back: MenuAction? = null): Map<FooterSlot, Cell> {
         val out = LinkedHashMap<FooterSlot, Cell>()
         if (back != null) out[FooterSlot.BACK] = Cell("back", Material.ARROW, c.t("menu.footer.back"), action = back)
-        if (c.admin) out[FooterSlot.HOME] = Cell("admin", Material.COMMAND_BLOCK, c.t("menu.footer.admin"), listOf(c.t("menu.hint.left", "action" to c.t("menu.footer.admin-action"))), action = MenuAction.AdminPanel)
+        if (c.admin) out[FooterSlot.HOME] = Cell("settings", Material.COMPARATOR, c.t("menu.footer.admin"), listOf(c.t("menu.hint.left", "action" to c.t("menu.footer.admin-action"))), action = MenuAction.AdminPanel)
         if (pages > 1) {
             if (index > 0) out[FooterSlot.PREVIOUS] = Cell("previous_page", Material.ARROW, c.t("menu.footer.previous"), action = MenuAction.Turn(-1))
             out[FooterSlot.INDICATOR] = Cell("page_indicator", Material.PAPER, c.t("menu.footer.page", "page" to index + 1, "pages" to pages), pageNumber = GuiPageNumber.words(index + 1, pages))
@@ -671,7 +675,7 @@ class ClaimMenuPages(
 
     companion object {
         private val TAB_SPECS = listOf(
-            TabSpec(MenuPage.OVERVIEW, "overview", "claim", Material.GRASS_BLOCK),
+            TabSpec(MenuPage.OVERVIEW, "overview", "section_home_land", Material.GRASS_BLOCK),
             TabSpec(MenuPage.RULES, "rules", "settings", Material.COMPARATOR),
             TabSpec(MenuPage.MEMBERS, "members", "invite", Material.PLAYER_HEAD),
             TabSpec(MenuPage.MANAGE, "manage", "section_home_land", Material.GOLDEN_SHOVEL),
