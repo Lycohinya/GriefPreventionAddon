@@ -43,7 +43,7 @@ class ClaimMenu(
     worldFireTicks: (Claim) -> Boolean,
 ) {
     val pages = ClaimMenuPages(bridge, store, settings, trust, teleport, lang, worldFireTicks)
-    private val renderer = ClaimMenuRenderer({ player, holder -> pages.tabs(player, holder.state.page.highlightedTab, holder.state.scopeId) })
+    private val renderer = ClaimMenuRenderer()
 
     fun canView(player: Player, claim: Claim): Boolean =
         settings.isSettingsAdmin(player) ||
@@ -83,18 +83,8 @@ class ClaimMenu(
         runCatching { player.scheduler.run(plugin, { task.run() }, null) }.onFailure { task.run() }
     }
 
-    private fun redraw(player: Player, holder: ClaimMenuHolder) {
-        val claim = bridge.getClaim(holder.state.scopeId) ?: run {
-            player.sendMessage(lang.get(player, "flag.claim-gone"))
-            player.closeInventory()
-            return
-        }
-        if (!canView(player, claim)) {
-            player.closeInventory()
-            return
-        }
-        if (!renderer.redraw(player, holder, pages.build(pages.ctx(player, claim, holder.state)))) reopenLater(player, holder.state)
-    }
+    /** 狀態字畫在標題背景上,開著的視窗改不了標題:任何改動都重開(範圍與權限在 [open] 重驗)。 */
+    private fun redraw(player: Player, holder: ClaimMenuHolder) = reopenLater(player, holder.state)
 
     fun handle(player: Player, holder: ClaimMenuHolder, slot: Int, click: ClickType) {
         // 只有普通左鍵做事:右鍵、Shift、數字鍵、雙擊不會落到任何規則或破壞性動作上
@@ -118,7 +108,7 @@ class ClaimMenu(
             }
             is MenuAction.SelectRule -> {
                 click(player)
-                holder.state = state.copy(category = action.category, pageIndex = action.pageIndex, selected = action.key)
+                holder.state = state.copy(category = action.category, pageIndex = action.pageIndex)
                 redraw(player, holder)
             }
             is MenuAction.SetRule -> {

@@ -155,7 +155,7 @@ All user-facing messages, GUI items, titles, and card descriptions use MiniMessa
 |---|---|
 | Add a scoped boolean rule | one entry in `policy/ClaimFlags`; `flag.<langKey>.name/allow/deny` per language; the listener that enforces it (`resolver.allows(flag, bridge.scopeOf(claim))`); optional `defaults.<key>`. Commands, the Rules tab, `/cadmin set\|inspect` and the admin list pick it up automatically |
 | Add a rule command | `plugin.yml` + one line in `GriefPreventionAddonPlugin.flagCommands` |
-| Add a menu page or band | `gui/ClaimMenuPages` returns a `PageModel`; geometry is `gui/RailLayout`; drawing is `gui/ClaimMenuRenderer` (rail backgrounds `shell_railgroup_6_*`, plain title + glass without the pack) |
+| Add a menu page or band | `gui/ClaimMenuPages` returns a `PageModel`; geometry is `gui/PlateLayout`; drawing is `gui/ClaimMenuRenderer` (`shell_clean_6` with named plates; without the pack each control is one named item) |
 | Change how a value resolves | `policy/ClaimPolicyResolver` only |
 | Trust behaviour | `trust/ClaimTrustService` (mirrors GriefPrevention 16.18.7 commands) |
 | Storage / migration | `storage/ClaimSettingsStore` (`addon_meta` flags make each step re-runnable) |
