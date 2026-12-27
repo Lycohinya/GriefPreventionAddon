@@ -107,7 +107,14 @@ object PlateLayout {
                 Kind.TAB -> {
                     if (c.selected) plates += Plate("tab", c.row, c.column, dx = 1)
                     // 選中頁籤的底片比兩格寬,字的中心跟著底片走
-                    centered(label, c.column * CELL, TAB_PLATE, ink, pad = 8)
+                    // 旁邊沒選的字往外讓,才不會貼著亮底片的邊
+                    val selected = controls.firstOrNull { it.kind == Kind.TAB && it.row == c.row && it.selected }
+                    val nudge = when {
+                        selected == null || c.selected -> 0
+                        c.column < selected.column -> -TAB_NUDGE
+                        else -> TAB_NUDGE
+                    }
+                    centered(label, c.column * CELL + nudge, TAB_PLATE, ink, pad = 8)
                 }
                 Kind.ROW -> {
                     plates += Plate("row", c.row, 0)
@@ -148,6 +155,7 @@ object PlateLayout {
     private const val CELL = 18
     private const val PAD = 6
     private const val TAB_PLATE = 54
+    private const val TAB_NUDGE = 2
     private const val STATUS_COLUMN = 6
     private val MINI = MiniMessage.miniMessage()
     private val PLAIN = PlainTextComponentSerializer.plainText()

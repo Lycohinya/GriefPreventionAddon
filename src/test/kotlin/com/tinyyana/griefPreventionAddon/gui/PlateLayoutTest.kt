@@ -46,6 +46,20 @@ class PlateLayoutTest {
     }
 
     @Test
+    fun `選中底片兩側的字各讓開 不貼邊也不出界`() {
+        (0..3).forEach { selected ->
+            val painting = PlateLayout.paint(tabs(selected))
+            val plate = painting.plates.last()
+            painting.words.forEachIndexed { i, word ->
+                val right = word.left + PanelText.width(word.words)
+                if (i < selected) assertTrue(plate.left - right >= 3, "左側 ${word.words} 太貼")
+                if (i > selected) assertTrue(word.left - (plate.left + 54) >= 3, "右側 ${word.words} 太貼")
+                assertTrue(word.left >= 0 && right <= 162, "${word.words} 出界")
+            }
+        }
+    }
+
+    @Test
     fun `每條規則一列 名稱在左 狀態在右 整列都能按`() {
         val control = Control(Kind.ROW, 2, 0, cell("敵對生物"), label = "敵對生物", status = "預設允許", statusTone = PlateLayout.Tone.ALLOW)
         val painting = PlateLayout.paint(listOf(control))

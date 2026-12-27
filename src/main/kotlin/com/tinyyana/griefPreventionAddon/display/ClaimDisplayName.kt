@@ -30,7 +30,20 @@ data class ClaimDisplayName(
     /** 指令補全的候選字:有別名就是別名,沒有就是 `#編號`。一塊花域只給一個,不會別名跟編號各列一次 */
     val completion: String get() = alias ?: "#$claimId"
 
+    /**
+     * 接在 [label] 後面的完整稱呼,編號只出現一次:[label] 已經帶 `#編號`(例如「主花域 #9156」)時
+     * 只補別名,沒帶時才連編號一起補。別名裡自己寫了本領地編號的部分也會拿掉。
+     */
+    fun appendTo(label: String): String {
+        val ownTag = Regex("#$claimId(?!\\d)")
+        val named = alias?.replace(ownTag, "")?.trim()?.takeIf { it.isNotEmpty() }?.let { "「$it」" }
+        val tag = "#$claimId".takeIf { !NUMBER_TAG.containsMatchIn(label) }
+        return listOfNotNull(label.takeIf { it.isNotEmpty() }, named, tag).joinToString(" ")
+    }
+
     companion object {
+        private val NUMBER_TAG = Regex("#\\d")
+
         fun resolve(store: ClaimSettingsStore, claimId: Long): ClaimDisplayName {
             val alias = store.getAlias(claimId)?.takeIf { it.isNotBlank() }
             val fallback = "#$claimId"

@@ -109,4 +109,21 @@ class ClaimDisplayNameTest {
         kotlin.test.assertEquals("測試", ClaimDisplayName.resolve(store, 108L).completion)
         kotlin.test.assertEquals("#96", ClaimDisplayName.resolve(store, 96L).completion)
     }
+
+    private fun named(alias: String?) =
+        ClaimDisplayName(9156, alias, alias != null, alias ?: "#9156", alias?.let { "「$it」" } ?: "#9156", "9156")
+
+    @Test
+    fun `前面已經帶編號就不再接一次`() {
+        assertEquals("主花域 #9156", named(null).appendTo("主花域 #9156"))
+        assertEquals("主花域 #9156 「櫻庭」", named("櫻庭").appendTo("主花域 #9156"))
+        assertEquals("子花域 #12", named(null).appendTo("子花域 #12"))
+        assertEquals("主花域 #9156 「櫻庭」", named("櫻庭 #9156").appendTo("主花域 #9156"))
+    }
+
+    @Test
+    fun `前面沒帶編號才補上`() {
+        assertEquals("主花域 #9156", named(null).appendTo("主花域"))
+        assertEquals("主花域 「櫻庭」 #9156", named("櫻庭").appendTo("主花域"))
+    }
 }

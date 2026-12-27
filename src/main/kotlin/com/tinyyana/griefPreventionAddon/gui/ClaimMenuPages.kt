@@ -107,7 +107,7 @@ class ClaimMenuPages(
         }
         val infoCell = Cell(
             "claim", Material.GOLDEN_SHOVEL,
-            c.t("menu.overview.info-name", "scope" to c.scopeLabel, "name" to esc(display.decorated)),
+            c.t("menu.overview.info-name", "scope" to c.scopeLabel, "name" to esc(display.appendTo(c.scopeLabel).removePrefix(c.scopeLabel).trim())),
             listOf(
                 c.t("menu.line.type", "value" to typeLine),
                 c.t("menu.line.owner", "value" to esc(info.ownerName ?: c.t("menu.owner-admin"))),
@@ -140,7 +140,7 @@ class ClaimMenuPages(
         val setSpawnCell = setSpawnCell(c, canIdentity, spawn, spawnRaw)
 
         val controls = mutableListOf(
-            Control(Kind.ROW, 1, 0, infoCell, label = PlateLayout.plain(esc("${c.scopeLabel} ${display.decorated}")), status = "${info.width}×${info.height}"),
+            Control(Kind.ROW, 1, 0, infoCell, label = PlateLayout.plain(esc(display.appendTo(c.scopeLabel))), status = "${info.width}×${info.height}"),
         )
         controls += PlateLayout.halves(
             listOf(
@@ -573,7 +573,8 @@ class ClaimMenuPages(
             val display = ClaimDisplayName.resolve(store, claim.getID())
             Cell(
                 "claim", Material.GRASS_BLOCK,
-                "<color:#ffb7d5><bold>${esc(display.decorated)}</bold></color> <color:#a8a8a8>#${claim.getID()}</color>",
+                "<color:#ffb7d5><bold>${esc(display.decorated)}</bold></color>" +
+                    if (display.hasAlias) " <color:#a8a8a8>#${claim.getID()}</color>" else "",
                 listOf(
                     c.t("menu.line.size", "w" to claim.getWidth(), "h" to claim.getHeight(), "area" to claim.getArea()),
                     c.t("menu.line.sub-count", "count" to claim.children.size),
