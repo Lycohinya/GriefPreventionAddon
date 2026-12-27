@@ -468,8 +468,8 @@ menu:
     info-name: "<color:#ff8fc4><bold>{scope}</bold></color> <color:#ffd166>{name}</color>"
     scope-name: "<color:#ffb7d5><bold>Switch scope</bold></color>"
     scope-action: "Pick the main claim or a subclaim"
-    mine-name: "<color:#ffb7d5><bold>My other claims</bold></color>"
-    mine-action: "Switch to another claim"
+    mine-name: "<color:#ffb7d5><bold>All my claims</bold></color>"
+    mine-action: "Open the claim list"
     all-scopes: "<color:#ffb7d5><bold>All scopes</bold></color>"
     jump-action: "Switch to this one"
   teleport:

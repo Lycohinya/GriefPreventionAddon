@@ -29,11 +29,31 @@ class MenuSafetyTest {
         PlateLayout.paint(controls).plates.forEach { assertTrue(PanelGlyphs.has(it.id), "缺底片 ${it.id}") }
     }
 
+    private fun messages(code: String) =
+        InputStreamReader(javaClass.getResourceAsStream("/languages/messages_$code.yml")!!, Charsets.UTF_8)
+            .use { YamlConfiguration.loadConfiguration(it) }
+
+    @Test
+    fun `總覽第五列顯示全部花域和含目前花域的總數，清單標題不變`() {
+        val zh = messages("zh_TW")
+        val name = assertNotNull(zh.getString("menu.overview.mine-name"))
+        val count = assertNotNull(zh.getString("menu.label.mine-status")).replace("{count}", "2")
+        val cell = Cell("home", Material.OAK_DOOR, name)
+        val row = PlateLayout.Control(PlateLayout.Kind.ROW, 4, 0, cell, status = count)
+        val words = PlateLayout.paint(listOf(row)).words.map { it.words }
+        assertEquals(listOf("全部花域", "2 塊"), words)
+        assertFalse("我的其他花域" in name)
+        assertEquals("我的花域", zh.getString("menu.page.mine"))
+
+        val en = messages("en_US")
+        assertEquals("All my claims", PlateLayout.plain(assertNotNull(en.getString("menu.overview.mine-name"))))
+        assertEquals("My claims", en.getString("menu.page.mine"))
+    }
+
     @Test
     fun `題名牌的頁名沒有樣式標籤`() {
         listOf("zh_TW", "en_US").forEach { code ->
-            val messages = InputStreamReader(javaClass.getResourceAsStream("/languages/messages_$code.yml")!!, Charsets.UTF_8)
-                .use { YamlConfiguration.loadConfiguration(it) }
+            val messages = messages(code)
             listOf("mine", "scopes").forEach {
                 val name = assertNotNull(messages.getString("menu.page.$it"), "$code $it")
                 assertFalse('<' in name, "$code $name")

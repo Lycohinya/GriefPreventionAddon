@@ -467,8 +467,8 @@ menu:
     info-name: "<color:#ff8fc4><bold>{scope}</bold></color> <color:#ffd166>{name}</color>"
     scope-name: "<color:#ffb7d5><bold>切換範圍</bold></color>"
     scope-action: "選主花域或子花域"
-    mine-name: "<color:#ffb7d5><bold>我的其他花域</bold></color>"
-    mine-action: "換一塊地"
+    mine-name: "<color:#ffb7d5><bold>全部花域</bold></color>"
+    mine-action: "開啟花域清單"
     all-scopes: "<color:#ffb7d5><bold>全部範圍</bold></color>"
     jump-action: "切換到這裡"
   teleport:
